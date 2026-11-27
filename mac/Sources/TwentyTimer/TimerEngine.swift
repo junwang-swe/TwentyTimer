@@ -53,7 +53,9 @@ final class TimerEngine: ObservableObject {
 
     func start() {
         lastTick = Date()
-        let t = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in self?.tick() }
+        // 選單列只顯示到秒，1 秒一次就夠；tolerance 讓系統把喚醒跟別的程式合併，省電
+        let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
+        t.tolerance = 0.2
         RunLoop.main.add(t, forMode: .common)
         timer = t
     }

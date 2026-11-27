@@ -15,6 +15,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsWindow: NSWindow?
     private var statsWindow: NSWindow?
     private var cancellables = Set<AnyCancellable>()
+    private var lastStatusKey = ""
+    private var lastSymbol = ""
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         settings.enableAutosave()
@@ -76,9 +78,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func refreshStatusItem() {
         guard let button = statusItem.button else { return }
 
-        let config = NSImage.SymbolConfiguration(pointSize: 13, weight: .regular)
-        button.image = NSImage(systemSymbolName: engine.menuBarSymbol, accessibilityDescription: "TwentyTimer")?
-            .withSymbolConfiguration(config)
+        // 內容沒變就不重畫：每次重畫都要重建 SF Symbol 圖片與字串，白白耗 CPU
+        let symbol = engine.menuBarSymbol
+        let key = "\(symbol)|\(settings.showTimeInMenuBar ? engine.menuBarText : "")"
+        guard key != lastStatusKey else { return }
+        lastStatusKey = key
+
+        // 圖示只有狀態切換時才變，平常每秒只更新文字
+        if symbol != lastSymbol {
+            lastSymbol = symbol
+            let config = NSImage.SymbolConfiguration(pointSize: 13, weight: .regular)
+            button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: "TwentyTimer")?
+                .withSymbolConfiguration(config)
+        }
 
         if settings.showTimeInMenuBar {
             button.attributedTitle = NSAttributedString(
